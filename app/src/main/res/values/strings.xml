@@ -2,7 +2,6 @@
     <string name="app_name">TunningAPP</string>
     <string name="guitar">Guitar</string>
     <string name="bass">Bass</string>
-    <string name="n_strings">%1$d strings</string>
     <string name="play_a_string">Play a string</string>
     <string name="in_tune">In tune</string>
     <string name="tune_up">Too low — tune up</string>
@@ -16,4 +15,8 @@
     <string name="input_auto">Automatic (phone / wired)</string>
     <string name="input_none">No external mic connected (jack, USB-C or Bluetooth)</string>
     <string name="bluetooth_hint">Bluetooth headset mics use voice-quality audio: low bass notes may be weak. A wired or USB mic is more accurate.</string>
+    <plurals name="n_strings">
+        <item quantity="one">%1$d string</item>
+        <item quantity="other">%1$d strings</item>
+    </plurals>
 </resources>
