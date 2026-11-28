@@ -29,9 +29,15 @@ no internet permission. Audio is analysed on the device and never recorded or se
 - **Noise filter** (toggle, remembered): for noisy rooms. It ignores background noise (louder gate,
   stricter pitch check) and drops wrong readings such as octave jumps (median of the last 5 readings).
   The cost is about 0.1 s more delay, and you need to pluck a bit harder.
-- **Reference tone**: tap *🔊 Reference tone* to hear the target note, so you can tune by ear.
+- **Reference tone**: tap *🔊 Reference tone* to hear the target note as a **plucked string**, so you can tune by ear.
   It plays the locked string (if none is locked, it locks the current or lowest string); tap another string to change the note.
-  Harmonics are added so low notes are audible on the phone speaker. It stops when you unlock the string or leave the app.
+  The note is synthesized on the device with [Karplus–Strong](https://en.wikipedia.org/wiki/Karplus%E2%80%93Strong_string_synthesis)
+  plucked-string synthesis (no recorded samples) and re-plucked every 2.5 s. It sounds like a real guitar or bass string,
+  stays within 1 cent of the target, and its overtones keep low bass notes audible on the phone speaker.
+  It stops when you unlock the string or leave the app.
+- **Input level meter** under the gauge: the signal level the tuner is analysing, in dBFS (0 dBFS = the loudest the input can take).
+  The bar turns green while a pitch is detected and red (*Too loud*) when the input clips. Use it to place the phone
+  or set the gain on an external interface: aim for roughly −30 to −10 dBFS while a string rings.
 - Needle gauge (±50 cents) with a green in-tune zone (±5 cents), note name, cents offset and frequency.
 - The screen stays on while the tuner is open, and the microphone is released when the app goes to the background.
 
@@ -39,13 +45,14 @@ no internet permission. Audio is analysed on the device and never recorded or se
 
 | Layer | File | Role |
 |-------|------|------|
-| Audio | `audio/MicPitchSource.kt` | `AudioRecord` at 44.1 kHz float, 4096-sample sliding window, a new estimate every 2048 samples (~46 ms), exposed as a Kotlin `Flow`. Routes to the chosen input device. |
+| Audio | `audio/MicPitchSource.kt` | `AudioRecord` at 44.1 kHz float, 4096-sample sliding window, a new estimate every 2048 samples (~46 ms), exposed as a Kotlin `Flow` of pitch + RMS level. Routes to the chosen input device. |
 | Audio | `audio/InputDevices.kt` | Live list of external inputs (wired, USB, Bluetooth) via `AudioDeviceCallback`. |
-| Audio | `audio/ReferenceTone.kt` | `AudioTrack` reference note (sine + harmonics, 20 ms fades). |
+| Audio | `audio/ReferenceTone.kt` | `AudioTrack` playback of the reference pluck, re-plucked every 2.5 s, 20 ms fade on stop. |
+| DSP | `dsp/PluckedString.kt` | Karplus–Strong plucked string with an all-pass for the fractional period, so the pitch is exact. |
 | DSP | `dsp/MedianFilter.kt` | Running median used by the noise filter. |
 | DSP | `dsp/PitchDetector.kt` | [YIN](http://audition.ens.fr/adc/pdf/2002_JASA_YIN.pdf) pitch detection with parabolic interpolation. Detects down to ~21 Hz (Drop A on 5-string bass is 27.5 Hz). |
 | Model | `model/Pitch.kt`, `model/Tuning.kt` | Equal-temperament math (A4 = 440 Hz), note names, tunings and closest-string lookup. |
-| UI | `ui/TunerScreen.kt`, `ui/components/` | Jetpack Compose / Material 3 screen, tuning picker, gauge, string selector, input and color menus. |
+| UI | `ui/TunerScreen.kt`, `ui/components/` | Jetpack Compose / Material 3 screen, tuning picker, gauge, level meter, string selector, input and color menus. |
 | Theme | `ui/theme/Theme.kt` | Color palettes. |
 
 ## Run it on your PC (emulator)
@@ -96,11 +103,12 @@ Main libraries: Jetpack Compose BOM 2026.11.01, Material 3, Lifecycle 2.11.1, Ac
 Bluetooth input needs Android 12+.
 
 - Build: `./gradlew assembleDebug`
-- Unit tests (pitch detector, noise filter and note math): `./gradlew testDebugUnitTest`
+- Unit tests (pitch detector, noise filter, level and note math, plucked reference pitch accuracy): `./gradlew testDebugUnitTest`
 
 ## Tips
 
 - In a noisy room, turn on the **Noise filter**. Otherwise, pluck one string at a time. The reading is steadiest just after the attack.
+- If the level meter stays grey and low, move the phone closer or raise the interface gain. If it shows *Too loud*, back off.
 - Low bass notes need ~0.1 s to be detected, so let the string ring.
 - For the most accurate bass tuning, use a wired/USB input or the phone mic close to the amp or body, not Bluetooth.
 
