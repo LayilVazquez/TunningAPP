@@ -1,3 +1,14 @@
 <resources>
     <string name="app_name">TunningAPP</string>
+    <string name="guitar">Guitar</string>
+    <string name="bass">Bass</string>
+    <string name="play_a_string">Play a string</string>
+    <string name="in_tune">In tune</string>
+    <string name="tune_up">Too low — tune up</string>
+    <string name="tune_down">Too high — tune down</string>
+    <string name="mode_auto">Auto: detects the closest string. Tap a string to lock it.</string>
+    <string name="mode_manual">Manual: string locked. Tap it again for auto.</string>
+    <string name="mic_rationale">The tuner needs the microphone to hear your instrument. Audio is analysed on the device and never recorded or sent anywhere.</string>
+    <string name="grant_mic">Allow microphone</string>
+    <string name="mic_error">Microphone unavailable</string>
 </resources>
