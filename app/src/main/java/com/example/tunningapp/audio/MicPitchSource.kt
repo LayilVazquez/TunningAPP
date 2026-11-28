@@ -13,6 +13,7 @@ import android.media.audiofx.AutomaticGainControl
 import android.media.audiofx.NoiseSuppressor
 import android.os.Build
 import androidx.annotation.RequiresPermission
+import com.example.tunningapp.dsp.MedianFilter
 import com.example.tunningapp.dsp.PitchDetector
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -28,10 +29,11 @@ private const val HOP = 2048    // new estimate every ~46 ms
 /**
  * Emits the detected frequency in Hz (or null for silence) while collected.
  * [device] = null uses the system default (phone mic, or a plugged-in wired headset).
+ * [noiseFilter] trades ~0.1 s of latency for steadier readings in noisy rooms.
  * The microphone (and any Bluetooth routing) is released when collection stops.
  */
 @RequiresPermission(Manifest.permission.RECORD_AUDIO)
-fun micPitchFlow(context: Context, device: AudioDeviceInfo?): Flow<Float?> = flow {
+fun micPitchFlow(context: Context, device: AudioDeviceInfo?, noiseFilter: Boolean): Flow<Float?> = flow {
     val audioManager = context.getSystemService(AudioManager::class.java)
     val bluetooth = device?.isBluetooth() == true
     val previousMode = audioManager.mode
@@ -64,7 +66,13 @@ fun micPitchFlow(context: Context, device: AudioDeviceInfo?): Flow<Float?> = flo
         }
 
         rec.startRecording()
-        val detector = PitchDetector(SAMPLE_RATE, WINDOW)
+        // Noise filter: louder gate and stricter periodicity ignore background noise; the median drops outliers.
+        val detector = if (noiseFilter) {
+            PitchDetector(SAMPLE_RATE, WINDOW, threshold = 0.10f, minRms = 0.015f)
+        } else {
+            PitchDetector(SAMPLE_RATE, WINDOW)
+        }
+        val median = MedianFilter()
         val window = FloatArray(WINDOW)
         while (currentCoroutineContext().isActive) {
             window.copyInto(window, 0, HOP, WINDOW) // slide the window left by HOP samples
@@ -74,7 +82,14 @@ fun micPitchFlow(context: Context, device: AudioDeviceInfo?): Flow<Float?> = flo
                 check(n >= 0) { "Microphone read failed ($n)" }
                 read += n
             }
-            emit(detector.detect(window))
+            val pitch = detector.detect(window)
+            emit(
+                when {
+                    !noiseFilter -> pitch
+                    pitch == null -> null.also { median.reset() }
+                    else -> median.add(pitch)
+                }
+            )
         }
     } finally {
         effects.forEach { it.release() }

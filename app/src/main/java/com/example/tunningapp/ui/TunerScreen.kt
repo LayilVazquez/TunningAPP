@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,13 +34,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.tunningapp.PREF_NOISE_FILTER
 import com.example.tunningapp.R
 import com.example.tunningapp.audio.inputDevicesFlow
 import com.example.tunningapp.audio.isBluetooth
 import com.example.tunningapp.audio.micPitchFlow
 import com.example.tunningapp.model.Pitch
 import com.example.tunningapp.model.TUNINGS
+import com.example.tunningapp.settings
 import com.example.tunningapp.ui.components.IN_TUNE_CENTS
 import com.example.tunningapp.ui.components.InputSelector
 import com.example.tunningapp.ui.components.StringSelector
@@ -92,9 +96,13 @@ private fun Tuner(theme: AppTheme, onThemeChange: (AppTheme) -> Unit, modifier: 
     var inputId by rememberSaveable { mutableStateOf<Int?>(null) }
     val input = devices.firstOrNull { it.id == inputId } // falls back to automatic if it disconnects
 
+    var noiseFilter by remember { mutableStateOf(context.settings().getBoolean(PREF_NOISE_FILTER, false)) }
+
     // Collected only while the app is visible, so the mic is released in the background.
     LaunchedEffect(input?.id) { micError = false }
-    val pitchFlow = remember(input?.id) { micPitchFlow(context, input).catch { micError = true; emit(null) } }
+    val pitchFlow = remember(input?.id, noiseFilter) {
+        micPitchFlow(context, input, noiseFilter).catch { micError = true; emit(null) }
+    }
     val pitch by pitchFlow.collectAsStateWithLifecycle(initialValue = null)
 
     // Keep the last detected note on screen between plucks.
@@ -175,5 +183,23 @@ private fun Tuner(theme: AppTheme, onThemeChange: (AppTheme) -> Unit, modifier: 
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = noiseFilter,
+                onClick = {
+                    noiseFilter = !noiseFilter
+                    context.settings().edit { putBoolean(PREF_NOISE_FILTER, noiseFilter) }
+                },
+                label = { Text(stringResource(R.string.noise_filter)) },
+            )
+        }
+        if (noiseFilter) {
+            Text(
+                stringResource(R.string.noise_filter_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }

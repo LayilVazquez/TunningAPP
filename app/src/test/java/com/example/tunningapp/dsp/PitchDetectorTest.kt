@@ -36,6 +36,15 @@ class PitchDetectorTest {
 
     @Test fun silenceIsNull() = assertNull(detector.detect(FloatArray(size)))
 
+    @Test fun noiseFilterSettings() {
+        val strict = PitchDetector(sampleRate, size, threshold = 0.10f, minRms = 0.015f)
+        val hz = strict.detect(tone(82.41))!!.toDouble()
+        assertTrue(abs(Pitch.cents(hz, 82.41)) < 2.0)
+        val rnd = java.util.Random(1)
+        val quietNoise = FloatArray(size) { (rnd.nextGaussian() * 0.01).toFloat() }
+        assertNull(strict.detect(quietNoise))
+    }
+
     @Test fun pitchMath() {
         assertEquals(440.0, Pitch.frequency(69), 1e-9)
         assertEquals(82.4069, Pitch.frequency(40), 1e-3)

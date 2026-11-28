@@ -21,13 +21,11 @@ import com.example.tunningapp.ui.theme.AppTheme
 import com.example.tunningapp.ui.theme.TunningAPPTheme
 import com.example.tunningapp.ui.theme.isDark
 
-private const val PREF_THEME = "theme"
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        val prefs = settings()
         setContent {
             var theme by remember {
                 mutableStateOf(AppTheme.entries.find { it.name == prefs.getString(PREF_THEME, null) } ?: AppTheme.SYSTEM)
