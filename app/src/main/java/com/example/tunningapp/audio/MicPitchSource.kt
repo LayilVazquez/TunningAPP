@@ -15,6 +15,7 @@ import android.os.Build
 import androidx.annotation.RequiresPermission
 import com.example.tunningapp.dsp.MedianFilter
 import com.example.tunningapp.dsp.PitchDetector
+import com.example.tunningapp.dsp.rms
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
@@ -26,14 +27,17 @@ private const val SAMPLE_RATE = 44100
 private const val WINDOW = 4096 // ~93 ms analysed per estimate
 private const val HOP = 2048    // new estimate every ~46 ms
 
+/** One analysis window: detected frequency in Hz (null = silence / no clear pitch) and its RMS level (1.0 = full scale). */
+data class MicReading(val pitch: Float?, val level: Float)
+
 /**
- * Emits the detected frequency in Hz (or null for silence) while collected.
+ * Emits a [MicReading] about every 46 ms while collected.
  * [device] = null uses the system default (phone mic, or a plugged-in wired headset).
  * [noiseFilter] trades ~0.1 s of latency for steadier readings in noisy rooms.
  * The microphone (and any Bluetooth routing) is released when collection stops.
  */
 @RequiresPermission(Manifest.permission.RECORD_AUDIO)
-fun micPitchFlow(context: Context, device: AudioDeviceInfo?, noiseFilter: Boolean): Flow<Float?> = flow {
+fun micPitchFlow(context: Context, device: AudioDeviceInfo?, noiseFilter: Boolean): Flow<MicReading> = flow {
     val audioManager = context.getSystemService(AudioManager::class.java)
     val bluetooth = device?.isBluetooth() == true
     val previousMode = audioManager.mode
@@ -83,13 +87,12 @@ fun micPitchFlow(context: Context, device: AudioDeviceInfo?, noiseFilter: Boolea
                 read += n
             }
             val pitch = detector.detect(window)
-            emit(
-                when {
-                    !noiseFilter -> pitch
-                    pitch == null -> null.also { median.reset() }
-                    else -> median.add(pitch)
-                }
-            )
+            val filtered = when {
+                !noiseFilter -> pitch
+                pitch == null -> null.also { median.reset() }
+                else -> median.add(pitch)
+            }
+            emit(MicReading(filtered, rms(window)))
         }
     } finally {
         effects.forEach { it.release() }

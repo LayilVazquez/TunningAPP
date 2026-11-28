@@ -56,10 +56,11 @@ class PitchDetector(
         val denom = s0 - 2 * s1 + s2
         return if (denom == 0f) tau.toFloat() else tau + (s0 - s2) / (2 * denom)
     }
+}
 
-    private fun rms(buffer: FloatArray): Float {
-        var sum = 0f
-        for (s in buffer) sum += s * s
-        return sqrt(sum / buffer.size)
-    }
+/** Root-mean-square level of [buffer]; 1.0 is digital full scale. */
+fun rms(buffer: FloatArray): Float {
+    var sum = 0f
+    for (s in buffer) sum += s * s
+    return sqrt(sum / buffer.size)
 }

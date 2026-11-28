@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.tunningapp.PREF_NOISE_FILTER
 import com.example.tunningapp.R
+import com.example.tunningapp.audio.MicReading
 import com.example.tunningapp.audio.inputDevicesFlow
 import com.example.tunningapp.audio.isBluetooth
 import com.example.tunningapp.audio.micPitchFlow
@@ -50,6 +51,7 @@ import com.example.tunningapp.model.TUNINGS
 import com.example.tunningapp.settings
 import com.example.tunningapp.ui.components.IN_TUNE_CENTS
 import com.example.tunningapp.ui.components.InputSelector
+import com.example.tunningapp.ui.components.LevelMeter
 import com.example.tunningapp.ui.components.StringSelector
 import com.example.tunningapp.ui.components.ThemeSelector
 import com.example.tunningapp.ui.components.TuningGauge
@@ -114,9 +116,10 @@ private fun Tuner(theme: AppTheme, onThemeChange: (AppTheme) -> Unit, modifier: 
     // Collected only while the app is visible, so the mic is released in the background.
     LaunchedEffect(input?.id) { micError = false }
     val pitchFlow = remember(input?.id, noiseFilter) {
-        micPitchFlow(context, input, noiseFilter).catch { micError = true; emit(null) }
+        micPitchFlow(context, input, noiseFilter).catch { micError = true; emit(MicReading(null, 0f)) }
     }
-    val pitch by pitchFlow.collectAsStateWithLifecycle(initialValue = null)
+    val reading by pitchFlow.collectAsStateWithLifecycle(initialValue = MicReading(null, 0f))
+    val pitch = reading.pitch
 
     // Keep the last detected note on screen between plucks.
     var lastPitch by remember { mutableStateOf<Float?>(null) }
@@ -176,6 +179,7 @@ private fun Tuner(theme: AppTheme, onThemeChange: (AppTheme) -> Unit, modifier: 
         )
         TuningGauge(cents = cents, needleColor = statusColor, description = status, modifier = Modifier.fillMaxWidth())
         Text(status, style = MaterialTheme.typography.headlineSmall, color = statusColor)
+        LevelMeter(reading.level, hasPitch = listening, modifier = Modifier.fillMaxWidth())
         if (hz != null) {
             Text(
                 "%+.1f ¢   •   %.2f Hz".format(cents, hz),
