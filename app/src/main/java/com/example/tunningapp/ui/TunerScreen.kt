@@ -4,20 +4,15 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -40,12 +35,12 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.tunningapp.R
 import com.example.tunningapp.audio.micPitchFlow
-import com.example.tunningapp.model.Instrument
 import com.example.tunningapp.model.Pitch
 import com.example.tunningapp.model.TUNINGS
 import com.example.tunningapp.ui.components.IN_TUNE_CENTS
 import com.example.tunningapp.ui.components.StringSelector
 import com.example.tunningapp.ui.components.TuningGauge
+import com.example.tunningapp.ui.components.TuningPicker
 import com.example.tunningapp.ui.theme.InTuneGreen
 import kotlinx.coroutines.flow.catch
 import kotlin.math.abs
@@ -109,38 +104,11 @@ private fun Tuner(modifier: Modifier = Modifier) {
     }
 
     Column(
-        modifier.fillMaxSize().padding(16.dp),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            Instrument.entries.forEachIndexed { i, instrument ->
-                SegmentedButton(
-                    selected = tuning.instrument == instrument,
-                    onClick = {
-                        if (tuning.instrument != instrument) {
-                            tuningIndex = TUNINGS.indexOfFirst { it.instrument == instrument }
-                            lockedString = null
-                        }
-                    },
-                    shape = SegmentedButtonDefaults.itemShape(i, Instrument.entries.size),
-                ) {
-                    Text(stringResource(if (instrument == Instrument.GUITAR) R.string.guitar else R.string.bass))
-                }
-            }
-        }
-
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TUNINGS.forEachIndexed { i, t ->
-                if (t.instrument == tuning.instrument) {
-                    FilterChip(
-                        selected = i == tuningIndex,
-                        onClick = { tuningIndex = i; lockedString = null },
-                        label = { Text(t.name) },
-                    )
-                }
-            }
-        }
+        TuningPicker(selected = tuningIndex, onSelect = { tuningIndex = it; lockedString = null })
 
         val statusColor = when {
             !listening -> MaterialTheme.colorScheme.outline
