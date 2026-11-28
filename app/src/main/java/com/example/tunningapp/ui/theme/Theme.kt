@@ -1,58 +1,89 @@
 package com.example.tunningapp.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+/** User-selectable color palettes. SYSTEM follows Android (Material You wallpaper colors, light/dark). */
+enum class AppTheme(val label: String) {
+    SYSTEM("System"),
+    DARK("Dark"),
+    DARK_BLUE("Dark blue"),
+    RED("Red"),
+    DARK_RED("Dark red"),
+    PURPLE("Purple night"),
+    LIGHT("Light"),
+}
+
+// Off-tune status color for dark palettes: orange stays distinct from both red accents and the in-tune green.
+private val OffTuneOrange = Color(0xFFFFB74D)
+
+/** Dark palette with light (tone ~80) accents so black-on-accent and white-on-container text keep >= 4.5:1 contrast. */
+private fun darkPalette(background: Color, surface: Color, accent: Color, accentContainer: Color) = darkColorScheme(
+    primary = accent,
+    onPrimary = Color.Black,
+    secondaryContainer = accentContainer,
+    onSecondaryContainer = Color.White,
+    background = background,
+    onBackground = Color(0xFFECECEC),
+    surface = background,
+    onSurface = Color(0xFFECECEC),
+    surfaceVariant = surface,
+    onSurfaceVariant = Color(0xFFBDBDBD),
+    surfaceContainer = surface,
+    surfaceContainerHigh = surface,
+    outline = Color(0xFF8A8A8A),
+    outlineVariant = Color(0xFF4A4A4A),
+    error = OffTuneOrange,
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
+private val LightPalette = lightColorScheme(
+    primary = Color(0xFF1565C0),
     onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    secondaryContainer = Color(0xFFD6E4FF),
+    onSecondaryContainer = Color(0xFF0D2A5C),
+    background = Color.White,
+    surface = Color.White,
+    error = Color(0xFFC62828),
 )
 
 @Composable
-fun TunningAPPTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
-) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+fun AppTheme.isDark(): Boolean = when (this) {
+    AppTheme.SYSTEM -> isSystemInDarkTheme()
+    AppTheme.LIGHT -> false
+    else -> true
+}
+
+@Composable
+fun AppTheme.colorScheme(): ColorScheme = when (this) {
+    AppTheme.SYSTEM -> {
+        val dark = isSystemInDarkTheme()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        } else if (dark) {
+            darkColorScheme(primary = Purple80, secondary = PurpleGrey80, tertiary = Pink80)
+        } else {
+            lightColorScheme(primary = Purple40, secondary = PurpleGrey40, tertiary = Pink40)
         }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
     }
+    AppTheme.DARK -> darkPalette(Color(0xFF121212), Color(0xFF1E1E1E), Color(0xFF80CBC4), Color(0xFF00695C))
+    AppTheme.DARK_BLUE -> darkPalette(Color(0xFF0A1929), Color(0xFF132F4C), Color(0xFF90CAF9), Color(0xFF1565C0))
+    AppTheme.RED -> darkPalette(Color(0xFF1A1A1A), Color(0xFF2A2A2A), Color(0xFFFF5252), Color(0xFFC62828))
+    AppTheme.DARK_RED -> darkPalette(Color(0xFF1A0505), Color(0xFF2D0B0B), Color(0xFFEF9A9A), Color(0xFF7F1D1D))
+    AppTheme.PURPLE -> darkPalette(Color(0xFF140F1F), Color(0xFF241B35), Color(0xFFCE93D8), Color(0xFF5E35B1))
+    AppTheme.LIGHT -> LightPalette
+}
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+@Composable
+fun TunningAPPTheme(theme: AppTheme = AppTheme.SYSTEM, content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = theme.colorScheme(), typography = Typography, content = content)
 }
