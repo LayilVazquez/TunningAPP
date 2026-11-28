@@ -1,9 +1,17 @@
 package com.example.tunningapp.audio
 
 import android.Manifest
+import android.content.Context
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.AudioEffect
+import android.media.audiofx.AutomaticGainControl
+import android.media.audiofx.NoiseSuppressor
+import android.os.Build
 import androidx.annotation.RequiresPermission
 import com.example.tunningapp.dsp.PitchDetector
 import kotlinx.coroutines.Dispatchers
@@ -19,38 +27,64 @@ private const val HOP = 2048    // new estimate every ~46 ms
 
 /**
  * Emits the detected frequency in Hz (or null for silence) while collected.
- * The microphone is opened on collection and released when collection stops.
+ * [device] = null uses the system default (phone mic, or a plugged-in wired headset).
+ * The microphone (and any Bluetooth routing) is released when collection stops.
  */
 @RequiresPermission(Manifest.permission.RECORD_AUDIO)
-fun micPitchFlow(): Flow<Float?> = flow {
-    val minBytes = AudioRecord.getMinBufferSize(
-        SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT
-    )
-    val record = AudioRecord(
-        // VOICE_RECOGNITION skips most AGC/noise suppression, which would distort low bass notes.
-        MediaRecorder.AudioSource.VOICE_RECOGNITION,
-        SAMPLE_RATE,
-        AudioFormat.CHANNEL_IN_MONO,
-        AudioFormat.ENCODING_PCM_FLOAT,
-        maxOf(minBytes, WINDOW * Float.SIZE_BYTES),
-    )
+fun micPitchFlow(context: Context, device: AudioDeviceInfo?): Flow<Float?> = flow {
+    val audioManager = context.getSystemService(AudioManager::class.java)
+    val bluetooth = device?.isBluetooth() == true
+    val previousMode = audioManager.mode
+    val effects = mutableListOf<AudioEffect>()
+    var record: AudioRecord? = null
     try {
-        check(record.state == AudioRecord.STATE_INITIALIZED) { "Microphone could not be opened" }
-        record.startRecording()
+        // Bluetooth mics only deliver audio in "call" mode, routed to the chosen headset.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && bluetooth) {
+            audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+            check(audioManager.setCommunicationDevice(device!!)) { "Could not connect to ${device.productName}" }
+        }
+        val minBytes = AudioRecord.getMinBufferSize(
+            SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT
+        )
+        val rec = AudioRecord(
+            // VOICE_RECOGNITION skips most AGC/noise suppression, which would distort low bass notes.
+            if (bluetooth) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.VOICE_RECOGNITION,
+            SAMPLE_RATE,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_FLOAT,
+            maxOf(minBytes, WINDOW * Float.SIZE_BYTES),
+        ).also { record = it }
+        check(rec.state == AudioRecord.STATE_INITIALIZED) { "Microphone could not be opened" }
+        if (device != null) rec.preferredDevice = device
+        if (bluetooth) {
+            // Call mode adds voice processing that would cut sustained notes; turn it off where possible.
+            val id = rec.audioSessionId
+            effects += listOfNotNull(NoiseSuppressor.create(id), AutomaticGainControl.create(id), AcousticEchoCanceler.create(id))
+            effects.forEach { it.enabled = false }
+        }
+
+        rec.startRecording()
         val detector = PitchDetector(SAMPLE_RATE, WINDOW)
         val window = FloatArray(WINDOW)
         while (currentCoroutineContext().isActive) {
             window.copyInto(window, 0, HOP, WINDOW) // slide the window left by HOP samples
             var read = 0
             while (read < HOP) {
-                val n = record.read(window, WINDOW - HOP + read, HOP - read, AudioRecord.READ_BLOCKING)
+                val n = rec.read(window, WINDOW - HOP + read, HOP - read, AudioRecord.READ_BLOCKING)
                 check(n >= 0) { "Microphone read failed ($n)" }
                 read += n
             }
             emit(detector.detect(window))
         }
     } finally {
-        if (record.recordingState == AudioRecord.RECORDSTATE_RECORDING) record.stop()
-        record.release()
+        effects.forEach { it.release() }
+        record?.let {
+            if (it.recordingState == AudioRecord.RECORDSTATE_RECORDING) it.stop()
+            it.release()
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && bluetooth) {
+            audioManager.clearCommunicationDevice()
+            audioManager.mode = previousMode
+        }
     }
 }.flowOn(Dispatchers.IO)
