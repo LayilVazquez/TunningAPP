@@ -1,6 +1,7 @@
 package com.example.tunningapp.dsp
 
 import com.example.tunningapp.model.Pitch
+import com.example.tunningapp.ui.components.levelDb
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -43,6 +44,14 @@ class PitchDetectorTest {
         val rnd = java.util.Random(1)
         val quietNoise = FloatArray(size) { (rnd.nextGaussian() * 0.01).toFloat() }
         assertNull(strict.detect(quietNoise))
+    }
+
+    @Test fun levelMath() {
+        val sine = FloatArray(size) { sin(2 * PI * 40 * it / size).toFloat() } // exactly 40 cycles in the window
+        assertEquals(0.7071f, rms(sine), 1e-3f)
+        assertEquals(0f, levelDb(1f), 1e-6f)
+        assertEquals(-20f, levelDb(0.1f), 1e-4f)
+        assertEquals(-60f, levelDb(0f), 0f)
     }
 
     @Test fun pitchMath() {
