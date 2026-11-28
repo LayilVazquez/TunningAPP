@@ -1,0 +1,45 @@
+package com.example.tunningapp.dsp
+
+import com.example.tunningapp.model.Pitch
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
+
+class PitchDetectorTest {
+    private val sampleRate = 44100
+    private val size = 4096
+    private val detector = PitchDetector(sampleRate, size)
+
+    /** Fundamental plus decaying harmonics, roughly like a plucked string. */
+    private fun tone(freq: Double, harmonics: Int = 4) = FloatArray(size) { i ->
+        (1..harmonics).sumOf { h -> sin(2 * PI * freq * h * i / sampleRate) / h }.toFloat() * 0.3f
+    }
+
+    private fun assertDetects(freq: Double) {
+        val detected = detector.detect(tone(freq))
+        assertNotNull("no pitch for $freq Hz", detected)
+        val cents = abs(Pitch.cents(detected!!.toDouble(), freq))
+        assertTrue("expected $freq Hz, got $detected Hz ($cents cents off)", cents < 2.0)
+    }
+
+    @Test fun guitarLowE() = assertDetects(82.41)
+    @Test fun guitarHighE() = assertDetects(329.63)
+    @Test fun bassLowE() = assertDetects(41.20)
+    @Test fun fiveStringLowB() = assertDetects(30.87)
+    @Test fun slightlyFlatA() = assertDetects(108.0)
+
+    @Test fun silenceIsNull() = assertNull(detector.detect(FloatArray(size)))
+
+    @Test fun pitchMath() {
+        assertEquals(440.0, Pitch.frequency(69), 1e-9)
+        assertEquals(82.4069, Pitch.frequency(40), 1e-3)
+        assertEquals(100.0, Pitch.cents(Pitch.frequency(70), 440.0), 1e-9)
+        assertEquals("E2", Pitch.nameWithOctave(40))
+        assertEquals("B0", Pitch.nameWithOctave(23))
+    }
+}
