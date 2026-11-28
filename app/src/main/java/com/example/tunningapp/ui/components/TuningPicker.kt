@@ -13,6 +13,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.tunningapp.R
@@ -48,7 +49,7 @@ fun TuningPicker(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Mo
                     onClick = { if (current.strings.size != n) onSelect(firstOf(current.instrument, n)) },
                     shape = SegmentedButtonDefaults.itemShape(i, counts.size),
                 ) {
-                    Text(stringResource(R.string.n_strings, n))
+                    Text(pluralStringResource(R.plurals.n_strings, n, n))
                 }
             }
         }
