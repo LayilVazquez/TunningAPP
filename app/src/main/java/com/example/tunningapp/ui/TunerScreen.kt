@@ -43,15 +43,17 @@ import com.example.tunningapp.model.TUNINGS
 import com.example.tunningapp.ui.components.IN_TUNE_CENTS
 import com.example.tunningapp.ui.components.InputSelector
 import com.example.tunningapp.ui.components.StringSelector
+import com.example.tunningapp.ui.components.ThemeSelector
 import com.example.tunningapp.ui.components.TuningGauge
 import com.example.tunningapp.ui.components.TuningPicker
+import com.example.tunningapp.ui.theme.AppTheme
 import com.example.tunningapp.ui.theme.InTuneGreen
 import kotlinx.coroutines.flow.catch
 import kotlin.math.abs
 
 /** Entry screen: asks for the microphone, then shows the tuner. */
 @Composable
-fun TunerScreen(modifier: Modifier = Modifier) {
+fun TunerScreen(theme: AppTheme, onThemeChange: (AppTheme) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var granted by remember {
         mutableStateOf(
@@ -62,7 +64,7 @@ fun TunerScreen(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) { if (!granted) launcher.launch(Manifest.permission.RECORD_AUDIO) }
 
     if (granted) {
-        Tuner(modifier)
+        Tuner(theme, onThemeChange, modifier)
     } else {
         Column(
             modifier.fillMaxSize().padding(24.dp),
@@ -79,7 +81,7 @@ fun TunerScreen(modifier: Modifier = Modifier) {
 
 @Suppress("MissingPermission") // only composed after RECORD_AUDIO is granted
 @Composable
-private fun Tuner(modifier: Modifier = Modifier) {
+private fun Tuner(theme: AppTheme, onThemeChange: (AppTheme) -> Unit, modifier: Modifier = Modifier) {
     var tuningIndex by rememberSaveable { mutableIntStateOf(0) }
     var lockedString by rememberSaveable { mutableStateOf<Int?>(null) }
     var micError by remember { mutableStateOf(false) }
@@ -120,6 +122,7 @@ private fun Tuner(modifier: Modifier = Modifier) {
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             InputSelector(devices, input, onSelect = { inputId = it?.id }, Modifier.weight(1f))
+            ThemeSelector(theme, onThemeChange)
         }
         if (input?.isBluetooth() == true) {
             Text(
