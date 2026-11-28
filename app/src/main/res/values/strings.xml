@@ -13,6 +13,8 @@
     <string name="mic_error">Microphone unavailable</string>
     <string name="colors">Colors</string>
     <string name="noise_filter">Noise filter</string>
+    <string name="reference_tone">🔊 Reference tone</string>
+    <string name="reference_playing">🔊 Playing %1$s</string>
     <string name="noise_filter_hint">Ignores background noise and wrong readings. Pluck a bit harder; the reading appears ~0.1 s later.</string>
     <string name="input_auto">Automatic (phone / wired)</string>
     <string name="input_none">No external mic connected (jack, USB-C or Bluetooth)</string>

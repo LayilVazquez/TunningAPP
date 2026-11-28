@@ -35,12 +35,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.tunningapp.PREF_NOISE_FILTER
 import com.example.tunningapp.R
 import com.example.tunningapp.audio.inputDevicesFlow
 import com.example.tunningapp.audio.isBluetooth
 import com.example.tunningapp.audio.micPitchFlow
+import com.example.tunningapp.audio.playTone
 import com.example.tunningapp.model.Pitch
 import com.example.tunningapp.model.TUNINGS
 import com.example.tunningapp.settings
@@ -97,6 +101,15 @@ private fun Tuner(theme: AppTheme, onThemeChange: (AppTheme) -> Unit, modifier: 
     val input = devices.firstOrNull { it.id == inputId } // falls back to automatic if it disconnects
 
     var noiseFilter by remember { mutableStateOf(context.settings().getBoolean(PREF_NOISE_FILTER, false)) }
+
+    // Reference tone plays the locked string; it stops when the string is unlocked or the app leaves the screen.
+    var reference by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(lockedString) { if (lockedString == null) reference = false }
+    val toneMidi = lockedString?.takeIf { reference }?.let { tuning.strings[it] }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(toneMidi) {
+        if (toneMidi != null) lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { playTone(Pitch.frequency(toneMidi)) }
+    }
 
     // Collected only while the app is visible, so the mic is released in the background.
     LaunchedEffect(input?.id) { micError = false }
@@ -192,6 +205,20 @@ private fun Tuner(theme: AppTheme, onThemeChange: (AppTheme) -> Unit, modifier: 
                     context.settings().edit { putBoolean(PREF_NOISE_FILTER, noiseFilter) }
                 },
                 label = { Text(stringResource(R.string.noise_filter)) },
+            )
+            FilterChip(
+                selected = reference,
+                onClick = {
+                    reference = !reference
+                    // Lock the string being tuned (or the lowest one) so the tone doesn't follow the mic.
+                    if (reference && lockedString == null) lockedString = target ?: 0
+                },
+                label = {
+                    Text(
+                        if (toneMidi != null) stringResource(R.string.reference_playing, Pitch.nameWithOctave(toneMidi))
+                        else stringResource(R.string.reference_tone)
+                    )
+                },
             )
         }
         if (noiseFilter) {
