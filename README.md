@@ -26,6 +26,12 @@ no internet permission. Audio is analysed on the device and never recorded or se
 - **Color palettes** from the 🎨 menu: System (Material You), Dark, Dark blue, Red, Dark red, Purple night, Light.
   The palettes are built for contrast: text keeps at least 4.5:1, "in tune" is always green and "off" is orange
   (or red on Light). Your choice is remembered.
+- **Noise filter** (toggle, remembered): for noisy rooms. It ignores background noise (louder gate,
+  stricter pitch check) and drops wrong readings such as octave jumps (median of the last 5 readings).
+  The cost is about 0.1 s more delay, and you need to pluck a bit harder.
+- **Reference tone**: tap *🔊 Reference tone* to hear the target note, so you can tune by ear.
+  It plays the locked string (if none is locked, it locks the current or lowest string); tap another string to change the note.
+  Harmonics are added so low notes are audible on the phone speaker. It stops when you unlock the string or leave the app.
 - Needle gauge (±50 cents) with a green in-tune zone (±5 cents), note name, cents offset and frequency.
 - The screen stays on while the tuner is open, and the microphone is released when the app goes to the background.
 
@@ -35,6 +41,8 @@ no internet permission. Audio is analysed on the device and never recorded or se
 |-------|------|------|
 | Audio | `audio/MicPitchSource.kt` | `AudioRecord` at 44.1 kHz float, 4096-sample sliding window, a new estimate every 2048 samples (~46 ms), exposed as a Kotlin `Flow`. Routes to the chosen input device. |
 | Audio | `audio/InputDevices.kt` | Live list of external inputs (wired, USB, Bluetooth) via `AudioDeviceCallback`. |
+| Audio | `audio/ReferenceTone.kt` | `AudioTrack` reference note (sine + harmonics, 20 ms fades). |
+| DSP | `dsp/MedianFilter.kt` | Running median used by the noise filter. |
 | DSP | `dsp/PitchDetector.kt` | [YIN](http://audition.ens.fr/adc/pdf/2002_JASA_YIN.pdf) pitch detection with parabolic interpolation. Detects down to ~21 Hz (Drop A on 5-string bass is 27.5 Hz). |
 | Model | `model/Pitch.kt`, `model/Tuning.kt` | Equal-temperament math (A4 = 440 Hz), note names, tunings and closest-string lookup. |
 | UI | `ui/TunerScreen.kt`, `ui/components/` | Jetpack Compose / Material 3 screen, tuning picker, gauge, string selector, input and color menus. |
@@ -82,22 +90,23 @@ because it's signed with that PC's debug key. An APK built on another PC needs t
 
 ## Build & tests
 
-Requirements: Android Studio (recent), Android SDK 37, a device with Android 8.0+ (API 26).
+Requirements: Android Studio (recent), Android SDK Platform 37.2 (Gradle downloads it automatically
+when the SDK licenses are accepted), a device with Android 8.0+ (API 26).
+Main libraries: Jetpack Compose BOM 2026.11.01, Material 3, Lifecycle 2.11.1, Activity 1.13.0, Kotlin Compose plugin 2.4.21, AGP 9.5.3.
 Bluetooth input needs Android 12+.
 
 - Build: `./gradlew assembleDebug`
-- Unit tests (pitch detector and note math): `./gradlew testDebugUnitTest`
+- Unit tests (pitch detector, noise filter and note math): `./gradlew testDebugUnitTest`
 
 ## Tips
 
-- Tune in a quiet room and pluck one string at a time. The reading is steadiest just after the attack.
+- In a noisy room, turn on the **Noise filter**. Otherwise, pluck one string at a time. The reading is steadiest just after the attack.
 - Low bass notes need ~0.1 s to be detected, so let the string ring.
 - For the most accurate bass tuning, use a wired/USB input or the phone mic close to the amp or body, not Bluetooth.
 
 ## Roadmap ideas
 
 - Custom A4 reference (e.g. 432–446 Hz) and custom user tunings
-- Reference tone playback
 
 ## Inspiration
 
