@@ -2,6 +2,7 @@
     <string name="app_name">TunningAPP</string>
     <string name="guitar">Guitar</string>
     <string name="bass">Bass</string>
+    <string name="n_strings">%1$d strings</string>
     <string name="play_a_string">Play a string</string>
     <string name="in_tune">In tune</string>
     <string name="tune_up">Too low — tune up</string>

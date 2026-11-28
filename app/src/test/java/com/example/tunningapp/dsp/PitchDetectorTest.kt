@@ -31,6 +31,7 @@ class PitchDetectorTest {
     @Test fun guitarHighE() = assertDetects(329.63)
     @Test fun bassLowE() = assertDetects(41.20)
     @Test fun fiveStringLowB() = assertDetects(30.87)
+    @Test fun fiveStringDropA() = assertDetects(27.50)
     @Test fun slightlyFlatA() = assertDetects(108.0)
 
     @Test fun silenceIsNull() = assertNull(detector.detect(FloatArray(size)))
