@@ -3,24 +3,26 @@ package com.example.tunningapp.audio
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import com.example.tunningapp.dsp.pluck
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
-import kotlin.math.PI
 import kotlin.math.min
-import kotlin.math.sin
 
 private const val RATE = 44100
 private const val CHUNK = 1024
-private const val VOLUME = 0.5f
-private const val FADE_SAMPLES = RATE / 50 // 20 ms, avoids clicks at start/stop
+private const val VOLUME = 0.7f
+private const val REPLUCK_SECONDS = 2.5
+private const val FADE_SAMPLES = RATE / 50 // 20 ms, avoids a click when stopped mid-note
 
 /**
- * Plays a continuous reference note at [frequency] Hz until the calling coroutine is cancelled.
- * Harmonics are added because phone speakers can't reproduce low guitar/bass fundamentals;
- * the ear still hears the right pitch from them.
+ * Plays the reference note at [frequency] Hz as a plucked string (Karplus–Strong, see [pluck]),
+ * re-plucked every 2.5 s, until the calling coroutine is cancelled. The string's natural
+ * overtones keep low bass notes audible on phone speakers.
  */
 suspend fun playTone(frequency: Double) = withContext(Dispatchers.IO) {
+    val note = pluck(frequency, RATE, REPLUCK_SECONDS)
+    for (i in note.indices) note[i] *= VOLUME
     val track = AudioTrack.Builder()
         .setAudioAttributes(
             AudioAttributes.Builder()
@@ -39,29 +41,17 @@ suspend fun playTone(frequency: Double) = withContext(Dispatchers.IO) {
         .setBufferSizeInBytes(CHUNK * 4 * Float.SIZE_BYTES)
         .build()
 
-    val step = 2 * PI * frequency / RATE
-    var phase = 0.0
-    var written = 0
-    val buffer = FloatArray(CHUNK)
-    fun fill(gain: (Int) -> Float) {
-        for (i in buffer.indices) {
-            val s = 0.6 * sin(phase) + 0.25 * sin(2 * phase) + 0.1 * sin(3 * phase) + 0.05 * sin(4 * phase)
-            buffer[i] = (s * VOLUME * gain(i)).toFloat()
-            phase += step
-            if (phase > 2 * PI) phase -= 2 * PI // integer harmonics stay continuous across the wrap
-        }
-    }
-
+    var pos = 0
     try {
         track.play()
         while (isActive) {
-            fill { i -> min(1f, (written + i).toFloat() / FADE_SAMPLES) }
-            track.write(buffer, 0, CHUNK, AudioTrack.WRITE_BLOCKING)
-            if (written < FADE_SAMPLES) written += CHUNK
+            val n = min(CHUNK, note.size - pos)
+            track.write(note, pos, n, AudioTrack.WRITE_BLOCKING)
+            pos = (pos + n) % note.size
         }
     } finally {
-        fill { i -> (1f - i.toFloat() / FADE_SAMPLES).coerceAtLeast(0f) } // fade out
-        track.write(buffer, 0, CHUNK, AudioTrack.WRITE_BLOCKING)
+        val fade = FloatArray(FADE_SAMPLES) { i -> note[(pos + i) % note.size] * (1f - i.toFloat() / FADE_SAMPLES) }
+        track.write(fade, 0, fade.size, AudioTrack.WRITE_BLOCKING)
         track.stop()
         track.release()
     }
