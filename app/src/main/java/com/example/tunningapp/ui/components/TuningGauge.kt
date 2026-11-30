@@ -15,6 +15,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.example.tunningapp.ui.theme.InTuneGreen
+import com.example.tunningapp.ui.theme.LocalNeonGlow
+import com.example.tunningapp.ui.theme.glowCircle
+import com.example.tunningapp.ui.theme.glowLine
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
@@ -30,6 +33,7 @@ fun TuningGauge(cents: Float, needleColor: Color, description: String, modifier:
     val trackColor = MaterialTheme.colorScheme.outlineVariant
     val tickColor = MaterialTheme.colorScheme.onSurfaceVariant
     val inTuneColor = InTuneGreen
+    val glow = LocalNeonGlow.current
 
     Canvas(modifier.aspectRatio(2f).semantics { contentDescription = description }) {
         val radius = min(size.width / 2, size.height) * 0.9f
@@ -52,6 +56,10 @@ fun TuningGauge(cents: Float, needleColor: Color, description: String, modifier:
         for (c in -50..50 step 10) {
             val long = c % 50 == 0
             drawLine(tickColor, point(c.toFloat(), radius * (if (long) 0.78f else 0.84f)), point(c.toFloat(), radius * 0.92f), strokeWidth = radius * 0.015f)
+        }
+        if (glow) {
+            glowLine(needleColor, center, point(animated, radius * 0.95f), radius * 0.03f)
+            glowCircle(needleColor, radius * 0.05f, center)
         }
         drawLine(needleColor, center, point(animated, radius * 0.95f), strokeWidth = radius * 0.03f, cap = StrokeCap.Round)
         drawCircle(needleColor, radius * 0.05f, center)
