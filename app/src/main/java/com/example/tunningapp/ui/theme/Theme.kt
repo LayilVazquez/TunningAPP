@@ -9,6 +9,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
@@ -20,6 +21,7 @@ enum class AppTheme(val label: String) {
     RED("Red"),
     DARK_RED("Dark red"),
     PURPLE("Purple night"),
+    NEON("Neon"),
     LIGHT("Light"),
 }
 
@@ -43,6 +45,14 @@ private fun darkPalette(background: Color, surface: Color, accent: Color, accent
     outline = Color(0xFF8A8A8A),
     outlineVariant = Color(0xFF4A4A4A),
     error = OffTuneOrange,
+)
+
+// Neon: deep-violet background, electric-green accent, glowing blue outlines, violet selections.
+private val NeonPalette = darkPalette(Color(0xFF0D0221), Color(0xFF1B0A3A), Color(0xFF39FF14), Color(0xFF5A189A)).copy(
+    secondary = Color(0xFF00B4FF),
+    tertiary = Color(0xFFB026FF),
+    outline = Color(0xFF00B4FF),
+    outlineVariant = Color(0xFF1F4E8C),
 )
 
 private val LightPalette = lightColorScheme(
@@ -80,10 +90,13 @@ fun AppTheme.colorScheme(): ColorScheme = when (this) {
     AppTheme.RED -> darkPalette(Color(0xFF1A1A1A), Color(0xFF2A2A2A), Color(0xFFFF5252), Color(0xFFC62828))
     AppTheme.DARK_RED -> darkPalette(Color(0xFF1A0505), Color(0xFF2D0B0B), Color(0xFFEF9A9A), Color(0xFF7F1D1D))
     AppTheme.PURPLE -> darkPalette(Color(0xFF140F1F), Color(0xFF241B35), Color(0xFFCE93D8), Color(0xFF5E35B1))
+    AppTheme.NEON -> NeonPalette
     AppTheme.LIGHT -> LightPalette
 }
 
 @Composable
 fun TunningAPPTheme(theme: AppTheme = AppTheme.SYSTEM, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = theme.colorScheme(), typography = Typography, content = content)
+    CompositionLocalProvider(LocalNeonGlow provides (theme == AppTheme.NEON)) {
+        MaterialTheme(colorScheme = theme.colorScheme(), typography = Typography, content = content)
+    }
 }
