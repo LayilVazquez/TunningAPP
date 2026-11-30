@@ -1,7 +1,5 @@
 package com.example.tunningapp.audio
 
-import android.media.AudioAttributes
-import android.media.AudioFormat
 import android.media.AudioTrack
 import com.example.tunningapp.dsp.pluck
 import kotlinx.coroutines.Dispatchers
@@ -9,7 +7,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlin.math.min
 
-private const val RATE = 44100
+private const val RATE = OUT_RATE
 private const val CHUNK = 1024
 private const val VOLUME = 0.7f
 private const val REPLUCK_SECONDS = 2.5
@@ -23,23 +21,7 @@ private const val FADE_SAMPLES = RATE / 50 // 20 ms, avoids a click when stopped
 suspend fun playTone(frequency: Double) = withContext(Dispatchers.IO) {
     val note = pluck(frequency, RATE, REPLUCK_SECONDS)
     for (i in note.indices) note[i] *= VOLUME
-    val track = AudioTrack.Builder()
-        .setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                .build()
-        )
-        .setAudioFormat(
-            AudioFormat.Builder()
-                .setSampleRate(RATE)
-                .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
-                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                .build()
-        )
-        .setTransferMode(AudioTrack.MODE_STREAM)
-        .setBufferSizeInBytes(CHUNK * 4 * Float.SIZE_BYTES)
-        .build()
+    val track = streamingTrack(CHUNK * 4)
 
     var pos = 0
     try {

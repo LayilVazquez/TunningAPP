@@ -53,17 +53,15 @@ import com.example.tunningapp.ui.components.IN_TUNE_CENTS
 import com.example.tunningapp.ui.components.InputSelector
 import com.example.tunningapp.ui.components.LevelMeter
 import com.example.tunningapp.ui.components.StringSelector
-import com.example.tunningapp.ui.components.ThemeSelector
 import com.example.tunningapp.ui.components.TuningGauge
 import com.example.tunningapp.ui.components.TuningPicker
-import com.example.tunningapp.ui.theme.AppTheme
 import com.example.tunningapp.ui.theme.InTuneGreen
 import kotlinx.coroutines.flow.catch
 import kotlin.math.abs
 
 /** Entry screen: asks for the microphone, then shows the tuner. */
 @Composable
-fun TunerScreen(theme: AppTheme, onThemeChange: (AppTheme) -> Unit, modifier: Modifier = Modifier) {
+fun TunerScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var granted by remember {
         mutableStateOf(
@@ -74,7 +72,7 @@ fun TunerScreen(theme: AppTheme, onThemeChange: (AppTheme) -> Unit, modifier: Mo
     LaunchedEffect(Unit) { if (!granted) launcher.launch(Manifest.permission.RECORD_AUDIO) }
 
     if (granted) {
-        Tuner(theme, onThemeChange, modifier)
+        Tuner(modifier)
     } else {
         Column(
             modifier.fillMaxSize().padding(24.dp),
@@ -91,7 +89,7 @@ fun TunerScreen(theme: AppTheme, onThemeChange: (AppTheme) -> Unit, modifier: Mo
 
 @Suppress("MissingPermission") // only composed after RECORD_AUDIO is granted
 @Composable
-private fun Tuner(theme: AppTheme, onThemeChange: (AppTheme) -> Unit, modifier: Modifier = Modifier) {
+private fun Tuner(modifier: Modifier = Modifier) {
     var tuningIndex by rememberSaveable { mutableIntStateOf(0) }
     var lockedString by rememberSaveable { mutableStateOf<Int?>(null) }
     var micError by remember { mutableStateOf(false) }
@@ -144,10 +142,7 @@ private fun Tuner(theme: AppTheme, onThemeChange: (AppTheme) -> Unit, modifier: 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            InputSelector(devices, input, onSelect = { inputId = it?.id }, Modifier.weight(1f))
-            ThemeSelector(theme, onThemeChange)
-        }
+        InputSelector(devices, input, onSelect = { inputId = it?.id }, Modifier.fillMaxWidth())
         if (input?.isBluetooth() == true) {
             Text(
                 stringResource(R.string.bluetooth_hint),

@@ -16,7 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.edit
-import com.example.tunningapp.ui.TunerScreen
+import com.example.tunningapp.ui.MainScreen
 import com.example.tunningapp.ui.theme.AppTheme
 import com.example.tunningapp.ui.theme.TunningAPPTheme
 import com.example.tunningapp.ui.theme.isDark
@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
             }
             TunningAPPTheme(theme) {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    TunerScreen(
+                    MainScreen(
                         theme = theme,
                         onThemeChange = { theme = it; prefs.edit { putString(PREF_THEME, it.name) } },
                         modifier = Modifier.padding(innerPadding),
