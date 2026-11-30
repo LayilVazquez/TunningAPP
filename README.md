@@ -1,6 +1,6 @@
 # TunningAPP
 
-A free, open-source **guitar and bass** tuner for Android. No ads, no subscription, no account,
+A free, open-source **guitar and bass** tuner and **metronome** for Android. No ads, no subscription, no account,
 no internet permission. Audio is analysed on the device and never recorded or sent anywhere.
 
 ## Features
@@ -23,7 +23,9 @@ no internet permission. Audio is analysed on the device and never recorded or se
   - **Bluetooth** headsets (classic and LE Audio, Android 12+). Bluetooth mics carry voice-quality
     audio, so low bass notes can be weak; for bass, a wired or USB input works better.
   - The list updates live when you plug or connect a device. If the selected one disconnects, the app goes back to Automatic.
-- **Color palettes** from the 🎨 menu: System (Material You), Dark, Dark blue, Red, Dark red, Purple night, Light.
+- **Color palettes** from the 🎨 menu: System (Material You), Dark, Dark blue, Red, Dark red, Purple night, **Neon**, Light.
+  *Neon* is a dark violet background with electric-green accents, neon-blue outlines and violet selections; the gauge needle
+  and the metronome glow.
   The palettes are built for contrast: text keeps at least 4.5:1, "in tune" is always green and "off" is orange
   (or red on Light). Your choice is remembered.
 - **Noise filter** (toggle, remembered): for noisy rooms. It ignores background noise (louder gate,
@@ -40,6 +42,14 @@ no internet permission. Audio is analysed on the device and never recorded or se
   or set the gain on an external interface: aim for roughly −30 to −10 dBFS while a string rings.
 - Needle gauge (±50 cents) with a green in-tune zone (±5 cents), note name, cents offset and frequency.
 - The screen stays on while the tuner is open, and the microphone is released when the app goes to the background.
+- **Metronome tab** (next to *Tuner*). The microphone is off on this tab and only starts again when you go back to the tuner.
+  - **30–300 BPM**: the BPM counts quarter notes (negras). Set it with the slider or fine-tune with − / +.
+  - **Note value** (what each click is): Whole (redonda), Half (blanca), Quarter (negra), Eighth (corchea),
+    Triplet (tresillo), 16th (semicorchea), Sextuplet (seisillo).
+  - Three accents: a high click on beat 1 of the bar, a medium click on every beat, and a soft click on the subdivisions.
+  - **Animation**: a ball sweeps left to right across a 4/4 bar, pulses on every click, and lights up the ticks it passes
+    (tall ticks are beats). It follows the audio output clock, so it stays in step with what you hear.
+  - The screen stays on while it plays, and it stops when the app goes to the background.
 
 ## How it works
 
@@ -52,8 +62,14 @@ no internet permission. Audio is analysed on the device and never recorded or se
 | DSP | `dsp/MedianFilter.kt` | Running median used by the noise filter. |
 | DSP | `dsp/PitchDetector.kt` | [YIN](http://audition.ens.fr/adc/pdf/2002_JASA_YIN.pdf) pitch detection with parabolic interpolation. Detects down to ~21 Hz (Drop A on 5-string bass is 27.5 Hz). |
 | Model | `model/Pitch.kt`, `model/Tuning.kt` | Equal-temperament math (A4 = 440 Hz), note names, tunings and closest-string lookup. |
+| Audio | `audio/AudioOut.kt` | Shared mono float `AudioTrack` builder for generated sound. |
+| Audio | `audio/MetronomePlayer.kt` | Streams the click track and exposes the playback position that drives the animation. |
+| DSP | `dsp/ClickTrack.kt` | Sample-accurate click timing (fractional period, no drift), bar/beat/subdivision accents, click synthesis. |
+| Model | `model/Subdivision.kt` | Metronome note values and clicks per bar. |
+| UI | `ui/MainScreen.kt` | Tuner / Metronome tabs and the color menu. Only the visible tab is composed. |
 | UI | `ui/TunerScreen.kt`, `ui/components/` | Jetpack Compose / Material 3 screen, tuning picker, gauge, level meter, string selector, input and color menus. |
-| Theme | `ui/theme/Theme.kt` | Color palettes. |
+| UI | `ui/MetronomeScreen.kt`, `ui/components/BeatBar.kt` | Metronome controls and the bar animation. |
+| Theme | `ui/theme/Theme.kt`, `ui/theme/Glow.kt` | Color palettes, and the neon glow drawn by the gauge and metronome. |
 
 ## Run it on your PC (emulator)
 
@@ -103,7 +119,7 @@ Main libraries: Jetpack Compose BOM 2026.11.01, Material 3, Lifecycle 2.11.1, Ac
 Bluetooth input needs Android 12+.
 
 - Build: `./gradlew assembleDebug`
-- Unit tests (pitch detector, noise filter, level and note math, plucked reference pitch accuracy): `./gradlew testDebugUnitTest`
+- Unit tests (pitch detector, noise filter, level and note math, plucked reference pitch accuracy, metronome timing and accents): `./gradlew testDebugUnitTest`
 
 ## Tips
 
