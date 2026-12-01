@@ -6,15 +6,16 @@ import com.example.tunningapp.model.Subdivision
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicReference
 
 private const val CHUNK = 512 // ~12 ms per write keeps the clicks tight
 
 /** Streams the click track; the UI animation reads [playedFrames] so it stays in step with what is heard. */
 class MetronomePlayer {
-    @Volatile private var track: AudioTrack? = null
+    private val track = AtomicReference<AudioTrack?>(null)
 
     /** Samples the speaker has played since [play] started, or null when stopped. */
-    fun playedFrames(): Long? = track?.let { t ->
+    fun playedFrames(): Long? = track.get()?.let { t ->
         runCatching { t.playbackHeadPosition.toLong() and 0xFFFFFFFFL }.getOrNull() // unsigned 32-bit counter
     }
 
@@ -25,14 +26,15 @@ class MetronomePlayer {
         var frame = 0L
         try {
             t.play()
-            track = t
+            track.set(t)
             while (isActive) {
                 renderClicks(buffer, frame, bpm, sub, OUT_RATE)
                 t.write(buffer, 0, CHUNK, AudioTrack.WRITE_BLOCKING)
                 frame += CHUNK
             }
         } finally {
-            track = null
+            // A restart starts the new track before the old one unblocks; only clear our own or the animation freezes.
+            track.compareAndSet(t, null)
             t.stop()
             t.release()
         }
