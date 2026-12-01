@@ -8,21 +8,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
-import com.example.tunningapp.dsp.BEATS_PER_BAR
+import com.example.tunningapp.dsp.Accent
+import com.example.tunningapp.dsp.accentOf
+import com.example.tunningapp.model.Meter
+import com.example.tunningapp.model.Subdivision
 import com.example.tunningapp.ui.theme.LocalNeonGlow
 import com.example.tunningapp.ui.theme.glowCircle
 import com.example.tunningapp.ui.theme.glowLine
 
 /**
- * One 4/4 bar, left to right: a tick per click (tall on beats) and a ball that sweeps across in time,
+ * One bar, left to right: a tick per click (tall on beats) and a ball that sweeps across in time,
  * pulsing on every click. [progress] (0..1 through the bar) is read at draw time, so only the canvas redraws.
  */
 @Composable
-fun BeatBar(pulsesPerBar: Int, progress: () -> Float, modifier: Modifier = Modifier) {
+fun BeatBar(meter: Meter, sub: Subdivision, progress: () -> Float, modifier: Modifier = Modifier) {
     val accent = MaterialTheme.colorScheme.primary
     val idle = MaterialTheme.colorScheme.outline
     val glow = LocalNeonGlow.current
-    val pulsesPerBeat = pulsesPerBar / BEATS_PER_BAR
+    val pulsesPerBar = meter.pulsesPerBar(sub) ?: return
 
     Canvas(modifier.height(96.dp)) {
         val pad = 16.dp.toPx()
@@ -35,8 +38,11 @@ fun BeatBar(pulsesPerBar: Int, progress: () -> Float, modifier: Modifier = Modif
         drawLine(idle.copy(alpha = 0.4f), Offset(x(0f), mid), Offset(x(1f), mid), stroke, StrokeCap.Round)
         for (i in 0 until pulsesPerBar) {
             val f = i.toFloat() / pulsesPerBar
-            val onBeat = pulsesPerBeat == 0 || i % pulsesPerBeat == 0
-            val h = size.height * if (i == 0) 0.4f else if (onBeat) 0.3f else 0.15f
+            val h = size.height * when (accentOf(i.toLong(), meter, sub)) {
+                Accent.BAR -> 0.4f
+                Accent.BEAT -> 0.3f
+                Accent.SUB -> 0.15f
+            }
             val lit = f <= p // ticks light up once the ball passes them
             val color = if (lit) accent else idle
             val top = Offset(x(f), mid - h)

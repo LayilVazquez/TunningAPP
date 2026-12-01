@@ -2,6 +2,7 @@ package com.example.tunningapp.audio
 
 import android.media.AudioTrack
 import com.example.tunningapp.dsp.renderClicks
+import com.example.tunningapp.model.Meter
 import com.example.tunningapp.model.Subdivision
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
@@ -19,8 +20,8 @@ class MetronomePlayer {
         runCatching { t.playbackHeadPosition.toLong() and 0xFFFFFFFFL }.getOrNull() // unsigned 32-bit counter
     }
 
-    /** Clicks at [bpm] quarter notes per minute on every [sub] note until the coroutine is cancelled. */
-    suspend fun play(bpm: Int, sub: Subdivision) = withContext(Dispatchers.IO) {
+    /** Clicks at [bpm] beats (1/[Meter.unit] notes) per minute on every [sub] note until the coroutine is cancelled. */
+    suspend fun play(bpm: Int, meter: Meter, sub: Subdivision) = withContext(Dispatchers.IO) {
         val t = streamingTrack(CHUNK * 4)
         val buffer = FloatArray(CHUNK)
         var frame = 0L
@@ -28,7 +29,7 @@ class MetronomePlayer {
             t.play()
             track.set(t)
             while (isActive) {
-                renderClicks(buffer, frame, bpm, sub, OUT_RATE)
+                renderClicks(buffer, frame, bpm, meter, sub, OUT_RATE)
                 t.write(buffer, 0, CHUNK, AudioTrack.WRITE_BLOCKING)
                 frame += CHUNK
             }

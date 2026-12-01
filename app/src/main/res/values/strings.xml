@@ -23,7 +23,7 @@
     <string name="bluetooth_hint">Bluetooth headset mics use voice-quality audio: low bass notes may be weak. A wired or USB mic is more accurate.</string>
     <string name="tab_tuner">Tuner</string>
     <string name="tab_metronome">Metronome</string>
-    <string name="bpm">BPM (quarter notes)</string>
+    <string name="bpm">BPM (1/%1$d notes)</string>
     <string name="start">▶ Start</string>
     <string name="stop">■ Stop</string>
     <plurals name="n_strings">
