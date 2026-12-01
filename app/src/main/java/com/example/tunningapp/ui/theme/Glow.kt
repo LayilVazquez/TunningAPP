@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 
-/** True while the Neon palette is active: canvases add a soft halo to their highlights. */
+/** True while a neon palette is active: canvases add a soft halo to their highlights. */
 val LocalNeonGlow = staticCompositionLocalOf { false }
 
 private val HALO = floatArrayOf(4f, 2.5f, 1.6f) // halo widths, as multiples of the stroke/radius
