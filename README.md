@@ -23,9 +23,11 @@ no internet permission. Audio is analysed on the device and never recorded or se
   - **Bluetooth** headsets (classic and LE Audio, Android 12+). Bluetooth mics carry voice-quality
     audio, so low bass notes can be weak; for bass, a wired or USB input works better.
   - The list updates live when you plug or connect a device. If the selected one disconnects, the app goes back to Automatic.
-- **Color palettes** from the 🎨 menu: System (Material You), Dark, Dark blue, Red, Dark red, Purple night, **Neon**, Light.
-  *Neon* is a dark violet background with electric-green accents, neon-blue outlines and violet selections; the gauge needle
-  and the metronome glow.
+- **Color palettes** from the 🎨 menu: System (Material You), Dark, Dark blue, Red, Dark red, Purple night, **Neon**, **Neon green**,
+  **Neon blue**, **Green Neo**, Light.
+  *Neon* is a dark violet background with electric-green accents, neon-blue outlines and violet selections. *Neon green*
+  (lime on near-black), *Neon blue* (cyan on midnight blue) and *Green Neo* (terminal phosphor green on pure black, with green
+  text) are dark too. On all four neon palettes the gauge needle and the metronome glow.
   The palettes are built for contrast: text keeps at least 4.5:1, "in tune" is always green and "off" is orange
   (or red on Light). Your choice is remembered.
 - **Noise filter** (toggle, remembered): for noisy rooms. It ignores background noise (louder gate,
@@ -43,12 +45,16 @@ no internet permission. Audio is analysed on the device and never recorded or se
 - Needle gauge (±50 cents) with a green in-tune zone (±5 cents), note name, cents offset and frequency.
 - The screen stays on while the tuner is open, and the microphone is released when the app goes to the background.
 - **Metronome tab** (next to *Tuner*). The microphone is off on this tab and only starts again when you go back to the tuner.
-  - **30–300 BPM**: the BPM counts quarter notes (negras). Set it with the slider or fine-tune with − / +.
+  - **Time signature**: 2/4, 3/4, 4/4, 2/8, 3/8, 4/8, 2/16, 3/16, 4/16.
+  - **30–300 BPM**: the BPM counts the beat unit of the time signature (quarter notes in x/4, eighths in x/8, sixteenths in x/16).
+    Set it with the slider, fine-tune with − / +, or tap the number and type it (Done/Enter or tap away to apply).
   - **Note value** (what each click is): Whole (redonda), Half (blanca), Quarter (negra), Eighth (corchea),
-    Triplet (tresillo), 16th (semicorchea), Sextuplet (seisillo).
+    Triplet (tresillo), 16th (semicorchea), Sextuplet (seisillo). Only the values that line up with the beats are shown
+    (for example no half notes in 3/4); if a new time signature doesn't fit the current value, it switches to the beat note.
   - Three accents: a high click on beat 1 of the bar, a medium click on every beat, and a soft click on the subdivisions.
-  - **Animation**: a ball sweeps left to right across a 4/4 bar, pulses on every click, and lights up the ticks it passes
+  - **Animation**: a ball sweeps left to right across the bar, pulses on every click, and lights up the ticks it passes
     (tall ticks are beats). It follows the audio output clock, so it stays in step with what you hear.
+  - Changes made while it plays (BPM, time signature, note value) restart it from beat 1, and the animation keeps running.
   - The screen stays on while it plays, and it stops when the app goes to the background.
 
 ## How it works
@@ -65,7 +71,7 @@ no internet permission. Audio is analysed on the device and never recorded or se
 | Audio | `audio/AudioOut.kt` | Shared mono float `AudioTrack` builder for generated sound. |
 | Audio | `audio/MetronomePlayer.kt` | Streams the click track and exposes the playback position that drives the animation. |
 | DSP | `dsp/ClickTrack.kt` | Sample-accurate click timing (fractional period, no drift), bar/beat/subdivision accents, click synthesis. |
-| Model | `model/Subdivision.kt` | Metronome note values and clicks per bar. |
+| Model | `model/Subdivision.kt`, `model/Meter.kt` | Metronome note values and time signatures (which values fit, clicks per bar). |
 | UI | `ui/MainScreen.kt` | Tuner / Metronome tabs and the color menu. Only the visible tab is composed. |
 | UI | `ui/TunerScreen.kt`, `ui/components/` | Jetpack Compose / Material 3 screen, tuning picker, gauge, level meter, string selector, input and color menus. |
 | UI | `ui/MetronomeScreen.kt`, `ui/components/BeatBar.kt` | Metronome controls and the bar animation. |
@@ -119,7 +125,7 @@ Main libraries: Jetpack Compose BOM 2026.11.01, Material 3, Lifecycle 2.11.1, Ac
 Bluetooth input needs Android 12+.
 
 - Build: `./gradlew assembleDebug`
-- Unit tests (pitch detector, noise filter, level and note math, plucked reference pitch accuracy, metronome timing and accents): `./gradlew testDebugUnitTest`
+- Unit tests (pitch detector, noise filter, level and note math, plucked reference pitch accuracy, metronome timing, accents and time signatures): `./gradlew testDebugUnitTest`
 
 ## Tips
 
