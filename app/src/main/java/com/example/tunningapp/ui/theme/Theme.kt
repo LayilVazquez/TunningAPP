@@ -13,15 +13,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
-/** User-selectable color palettes. SYSTEM follows Android (Material You wallpaper colors, light/dark). */
-enum class AppTheme(val label: String) {
+/** User-selectable color palettes. SYSTEM follows Android (Material You wallpaper colors, light/dark). [glow] adds neon halos. */
+enum class AppTheme(val label: String, val glow: Boolean = false) {
     SYSTEM("System"),
     DARK("Dark"),
     DARK_BLUE("Dark blue"),
     RED("Red"),
     DARK_RED("Dark red"),
     PURPLE("Purple night"),
-    NEON("Neon"),
+    NEON("Neon", glow = true),
+    NEON_GREEN("Neon green", glow = true),
+    NEON_BLUE("Neon blue", glow = true),
+    GREEN_NEO("Green Neo", glow = true),
     LIGHT("Light"),
 }
 
@@ -53,6 +56,27 @@ private val NeonPalette = darkPalette(Color(0xFF0D0221), Color(0xFF1B0A3A), Colo
     tertiary = Color(0xFFB026FF),
     outline = Color(0xFF00B4FF),
     outlineVariant = Color(0xFF1F4E8C),
+)
+
+// Neon green: near-black with a lime glow.
+private val NeonGreenPalette = darkPalette(Color(0xFF060B06), Color(0xFF102010), Color(0xFF39FF14), Color(0xFF1B5E20)).copy(
+    outline = Color(0xFF1FAA1F),
+    outlineVariant = Color(0xFF145214),
+)
+
+// Neon blue: midnight blue with a cyan glow.
+private val NeonBluePalette = darkPalette(Color(0xFF020B1A), Color(0xFF0A1A33), Color(0xFF00E5FF), Color(0xFF0D47A1)).copy(
+    outline = Color(0xFF2979FF),
+    outlineVariant = Color(0xFF12306B),
+)
+
+// Green Neo: terminal phosphor green on pure black, green-tinted text too.
+private val GreenNeoPalette = darkPalette(Color.Black, Color(0xFF0A140A), Color(0xFF00FF41), Color(0xFF003B00)).copy(
+    onBackground = Color(0xFFB8FFC8),
+    onSurface = Color(0xFFB8FFC8),
+    onSurfaceVariant = Color(0xFF7FD98F),
+    outline = Color(0xFF008F11),
+    outlineVariant = Color(0xFF0D2B0D),
 )
 
 private val LightPalette = lightColorScheme(
@@ -91,12 +115,15 @@ fun AppTheme.colorScheme(): ColorScheme = when (this) {
     AppTheme.DARK_RED -> darkPalette(Color(0xFF1A0505), Color(0xFF2D0B0B), Color(0xFFEF9A9A), Color(0xFF7F1D1D))
     AppTheme.PURPLE -> darkPalette(Color(0xFF140F1F), Color(0xFF241B35), Color(0xFFCE93D8), Color(0xFF5E35B1))
     AppTheme.NEON -> NeonPalette
+    AppTheme.NEON_GREEN -> NeonGreenPalette
+    AppTheme.NEON_BLUE -> NeonBluePalette
+    AppTheme.GREEN_NEO -> GreenNeoPalette
     AppTheme.LIGHT -> LightPalette
 }
 
 @Composable
 fun TunningAPPTheme(theme: AppTheme = AppTheme.SYSTEM, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalNeonGlow provides (theme == AppTheme.NEON)) {
+    CompositionLocalProvider(LocalNeonGlow provides theme.glow) {
         MaterialTheme(colorScheme = theme.colorScheme(), typography = Typography, content = content)
     }
 }
