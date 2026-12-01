@@ -40,6 +40,7 @@ import com.example.tunningapp.R
 import com.example.tunningapp.audio.MetronomePlayer
 import com.example.tunningapp.audio.OUT_RATE
 import com.example.tunningapp.dsp.pulseLength
+import com.example.tunningapp.model.Meter
 import com.example.tunningapp.model.Subdivision
 import com.example.tunningapp.ui.components.BeatBar
 import kotlinx.coroutines.launch
@@ -47,23 +48,24 @@ import kotlin.math.roundToInt
 
 private val BPM_RANGE = 30..300
 
-/** Metronome tab: BPM, note value and a bar animation driven by the audio clock. Uses no microphone. */
+/** Metronome tab: BPM, time signature, note value and a bar animation driven by the audio clock. Uses no microphone. */
 @Composable
 fun MetronomeScreen(modifier: Modifier = Modifier) {
     var bpm by rememberSaveable { mutableIntStateOf(100) }
     var dragBpm by remember { mutableStateOf<Float?>(null) } // playback restarts only when the slider is released
+    var meter by rememberSaveable { mutableStateOf(Meter.FOUR_FOUR) }
     var sub by rememberSaveable { mutableStateOf(Subdivision.QUARTER) }
     var playing by rememberSaveable { mutableStateOf(false) }
 
     val player = remember { MetronomePlayer() }
     var progress by remember { mutableFloatStateOf(0f) }
     val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(playing, bpm, sub) {
+    LaunchedEffect(playing, bpm, meter, sub) {
         progress = 0f
         if (!playing) return@LaunchedEffect
         // Stops while the app is in the background, like the reference tone.
-        launch { lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { player.play(bpm, sub) } }
-        val barFrames = pulseLength(bpm, sub, OUT_RATE) * sub.pulsesPerBar
+        launch { lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { player.play(bpm, meter, sub) } }
+        val barFrames = pulseLength(bpm, meter, sub, OUT_RATE) * checkNotNull(meter.pulsesPerBar(sub))
         while (true) withFrameNanos {
             progress = player.playedFrames()?.let { (it % barFrames / barFrames).toFloat() } ?: 0f
         }
@@ -86,7 +88,7 @@ fun MetronomeScreen(modifier: Modifier = Modifier) {
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
         )
-        Text(stringResource(R.string.bpm), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.bpm, meter.unit), style = MaterialTheme.typography.titleMedium)
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledTonalButton(onClick = { bpm = (bpm - 1).coerceIn(BPM_RANGE) }) { Text("−") }
@@ -100,10 +102,20 @@ fun MetronomeScreen(modifier: Modifier = Modifier) {
             FilledTonalButton(onClick = { bpm = (bpm + 1).coerceIn(BPM_RANGE) }) { Text("+") }
         }
 
-        BeatBar(sub.pulsesPerBar, progress = { progress }, modifier = Modifier.fillMaxWidth())
+        BeatBar(meter, sub, progress = { progress }, modifier = Modifier.fillMaxWidth())
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-            Subdivision.entries.forEach {
+            Meter.entries.forEach {
+                FilterChip(
+                    selected = it == meter,
+                    onClick = { meter = it; if (it.pulsesPerBar(sub) == null) sub = it.beatNote },
+                    label = { Text(it.label) },
+                )
+            }
+        }
+
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            Subdivision.entries.filter { meter.pulsesPerBar(it) != null }.forEach {
                 FilterChip(selected = it == sub, onClick = { sub = it }, label = { Text(it.label) })
             }
         }

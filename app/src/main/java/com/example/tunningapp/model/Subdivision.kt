@@ -1,7 +1,7 @@
 package com.example.tunningapp.model
 
-/** Note value the metronome clicks on, in a 4/4 bar. BPM always counts quarter notes (negras). */
-enum class Subdivision(val label: String, val pulsesPerBar: Int) {
+/** Note value the metronome clicks on, as clicks per whole note (redonda). */
+enum class Subdivision(val label: String, val perWhole: Int) {
     WHOLE("Whole · redonda", 1),
     HALF("Half · blanca", 2),
     QUARTER("Quarter · negra", 4),
